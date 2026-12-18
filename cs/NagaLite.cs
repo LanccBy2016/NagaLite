@@ -1407,6 +1407,10 @@ namespace NagaLite
             suppressLightApply = true; SetEffect(0); suppressLightApply = false;
 
             swatchBar = new SwatchBar();
+            Label lblColorTxt = new Label(); lblColorTxt.Text = "颜色"; lblColorTxt.AutoSize = false; lblColorTxt.Size = new Size(34, 24);
+            lblColorTxt.TextAlign = ContentAlignment.MiddleLeft; lblColorTxt.Location = new Point(24, 257);
+            lblColorTxt.ForeColor = C.MUTED; lblColorTxt.BackColor = C.BG; lblColorTxt.Font = new Font("Microsoft YaHei UI", 9f);
+            Controls.Add(lblColorTxt);
             swatchBar.Location = new Point(60, 257); swatchBar.Size = new Size(60, 24);
             swatchBar.Pick += delegate(int ic) { EditColor(ic); };
             Controls.Add(swatchBar);
@@ -1415,16 +1419,16 @@ namespace NagaLite
             lblColorHint.ForeColor = C.MUTED; lblColorHint.BackColor = C.BG; lblColorHint.Font = new Font("Microsoft YaHei UI", 9f);
             Controls.Add(lblColorHint);
             lblSpeedTxt = new Label(); lblSpeedTxt.Text = "速度"; lblSpeedTxt.AutoSize = false; lblSpeedTxt.Size = new Size(34, 22);
-            lblSpeedTxt.TextAlign = ContentAlignment.MiddleLeft; lblSpeedTxt.Location = new Point(24, 289);
+            lblSpeedTxt.TextAlign = ContentAlignment.MiddleLeft; lblSpeedTxt.Location = new Point(24, 315);
             lblSpeedTxt.ForeColor = C.FG; lblSpeedTxt.BackColor = C.BG; lblSpeedTxt.Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Bold);
             Controls.Add(lblSpeedTxt);
             sldSpeed = new MiniSlider();
             sldSpeed.Max = 9; sldSpeed.Value = 0;
-            sldSpeed.Location = new Point(60, 289); sldSpeed.Size = new Size(300, 22);
+            sldSpeed.Location = new Point(60, 315); sldSpeed.Size = new Size(300, 22);
             sldSpeed.ValueChanged += delegate { if (lblSpeedVal != null) lblSpeedVal.Text = sldSpeed.Value.ToString(); if (!suppressLightApply) RestartLightTimer(); };
             Controls.Add(sldSpeed);
             lblSpeedVal = new Label(); lblSpeedVal.Text = "0"; lblSpeedVal.AutoSize = false; lblSpeedVal.Size = new Size(26, 22);
-            lblSpeedVal.TextAlign = ContentAlignment.MiddleRight; lblSpeedVal.Location = new Point(368, 289);
+            lblSpeedVal.TextAlign = ContentAlignment.MiddleRight; lblSpeedVal.Location = new Point(368, 315);
             lblSpeedVal.ForeColor = C.ACCENT; lblSpeedVal.BackColor = C.BG; lblSpeedVal.Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Bold);
             Controls.Add(lblSpeedVal);
             UpdateColorRow();
@@ -1432,13 +1436,13 @@ namespace NagaLite
             Label lblBright = new Label();
             lblBright.Text = "亮度"; lblBright.AutoSize = false; lblBright.Size = new Size(34, 22);
             lblBright.TextAlign = ContentAlignment.MiddleLeft;
-            lblBright.Location = new Point(24, 315);
+            lblBright.Location = new Point(24, 289);
             lblBright.ForeColor = C.MUTED; lblBright.BackColor = C.BG;
             lblBright.Font = new Font("Microsoft YaHei UI", 9f);
             Controls.Add(lblBright);
 
             sldBright = new MiniSlider();
-            sldBright.Location = new Point(60, 315); sldBright.Size = new Size(300, 22);
+            sldBright.Location = new Point(60, 289); sldBright.Size = new Size(300, 22);
             sldBright.Value = 33;
             sldBright.ValueChanged += delegate { lblBrightVal.Text = sldBright.Value + "%"; if (!suppressLightApply) RestartLightTimer(); };
             Controls.Add(sldBright);
@@ -1446,7 +1450,7 @@ namespace NagaLite
             lblBrightVal = new Label();
             lblBrightVal.Text = "33%"; lblBrightVal.AutoSize = false; lblBrightVal.Size = new Size(36, 22);
             lblBrightVal.TextAlign = ContentAlignment.MiddleRight;
-            lblBrightVal.Location = new Point(368, 315);
+            lblBrightVal.Location = new Point(368, 289);
             lblBrightVal.ForeColor = C.FG; lblBrightVal.BackColor = C.BG;
             lblBrightVal.Font = new Font("Microsoft YaHei UI", 9f);
             Controls.Add(lblBrightVal);
@@ -2429,17 +2433,22 @@ namespace NagaLite
             if (show2) cs.Add(palette.Count > 1 ? palette[1] : palette[0]);
             swatchBar.Colors = cs.ToArray();
             swatchBar.Enabled = any;
+            swatchBar.Visible = any;
             swatchBar.Invalidate();
             bool hasSpeed = (selEffect == 1 || selEffect == 4);
-            lblColorHint.Visible = false;
+            lblColorHint.Location = new Point(60, 257);
+            lblColorHint.Text = "无需配置";
+            lblColorHint.Visible = !any;
             if (!any) lblColorHint.Text = lampOff ? "关灯（效果码 0，亮度写 0）" : "该灯效由固件自带，不需要配色";
             if (lblSpeedTxt != null)
             {
-                lblSpeedTxt.Visible = true; sldSpeed.Visible = true; lblSpeedVal.Visible = true;
-                lblSpeedTxt.Location = new Point(24, 289);
-                sldSpeed.Location = new Point(60, 289);
-                lblSpeedVal.Location = new Point(368, 289);
+                lblSpeedTxt.Visible = true; lblSpeedVal.Visible = true;
+                lblSpeedTxt.Location = new Point(24, 315);
+                sldSpeed.Location = new Point(60, 315);
+                lblSpeedVal.Location = new Point(368, 315);
+                sldSpeed.Visible = true;
                 sldSpeed.Enabled = hasSpeed;
+                if (!hasSpeed) { lblSpeedVal.Text = "-"; }
                 lblSpeedTxt.ForeColor = hasSpeed ? C.FG : C.MUTED;
                 lblSpeedVal.ForeColor = hasSpeed ? C.ACCENT : C.MUTED;
             }
