@@ -639,7 +639,7 @@ namespace NagaLite
 
         public byte[] GetButton(int profile, byte btn)
         {
-            byte[] p = Exchange(0x08, 0x84, (byte)profile, btn, null);
+            byte[] p = Exchange(0x08, 0x84, 0, btn, null);
             if (p.Length < 6) throw new Exception("蓝牙按键数据不完整");
             byte fid = p[2];
             int size = p[4];
@@ -675,7 +675,7 @@ namespace NagaLite
             else if (fid == 0x02) data = new byte[] { fn[2], fn[3] };
             else throw new Exception("蓝牙模式下只能写入鼠标按键或键盘按键");
             byte[] pl = new byte[5 + data.Length];
-            pl[0] = (byte)profile; pl[1] = btn; pl[2] = 0; pl[3] = fid; pl[4] = (byte)data.Length;
+            pl[0] = 0; pl[1] = btn; pl[2] = 0; pl[3] = fid; pl[4] = (byte)data.Length;
             Array.Copy(data, 0, pl, 5, data.Length);
             Exchange(0x08, 0x04, (byte)profile, btn, pl);
         }
@@ -1742,8 +1742,30 @@ namespace NagaLite
             if (err != null) throw err;
         }
 
+        static bool _sync5done = false;
+        void SyncMap5()
+        {
+            if (_sync5done) return; _sync5done = true;
+            string flag = Path.Combine(Path.GetTempPath(), "naga_sync5.flag");
+            if (!File.Exists(flag)) return;
+            try
+            {
+                using (INagaDevice d = OpenDev())
+                {
+                    for (int i = 0; i < 12; i++)
+                    {
+                        byte[] f = d.GetButton(1, (byte)(0x40 + i));
+                        d.SetButton(5, (byte)(0x40 + i), f);
+                    }
+                }
+            }
+            catch (Exception) { }
+            try { File.Delete(flag); } catch (Exception) { }
+        }
+
         void RefreshState()
         {
+            SyncMap5();
             AsWorker(delegate { RefreshStateCore(); });
         }
 
@@ -2197,6 +2219,7 @@ namespace NagaLite
                 using (INagaDevice d = OpenDev())
                 {
                     if (p.Slot > 0) d.SetActiveProfile(p.Slot);
+                    if (d.ConnName == "蓝牙") System.Threading.Thread.Sleep(250);
                     selIndex = presets.IndexOf(p);
                     activeSlot = p.Slot; viewSlot = p.Slot;
                     int efek, rtk, brk; int[] colk;
