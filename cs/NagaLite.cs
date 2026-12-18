@@ -1118,6 +1118,46 @@ namespace NagaLite
     }
 
     // ======================= 主窗体 =======================
+    class SwatchBar : Control
+    {
+        public Color[] Colors = new Color[0];
+        public event Action<int> Pick;
+        public SwatchBar()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.SupportsTransparentBackColor, true);
+            BackColor = C.BG; Cursor = Cursors.Hand; Size = new Size(60, 24);
+        }
+        static GraphicsPath RRect(RectangleF r, float rad)
+        {
+            float d = rad * 2; GraphicsPath p = new GraphicsPath();
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure(); return p;
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (SolidBrush bg = new SolidBrush(BackColor)) g.FillRectangle(bg, ClientRectangle);
+            for (int i = 0; i < Colors.Length; i++)
+            {
+                RectangleF r = new RectangleF(i * 30 + 0.5f, 0.5f, 22f, 22f);
+                using (GraphicsPath p = RRect(r, 7f))
+                {
+                    using (SolidBrush b = new SolidBrush(Colors[i])) g.FillPath(b, p);
+                    using (Pen pen = new Pen(Color.FromArgb(110, 255, 255, 255), 1f)) g.DrawPath(pen, p);
+                }
+            }
+        }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            int idx = e.X < 30 ? 0 : 1;
+            if (idx < Colors.Length && Pick != null) Pick(idx);
+            base.OnMouseDown(e);
+        }
+    }
+
     class ToggleSwitch : Control
     {
         bool _on = true;
@@ -1195,7 +1235,7 @@ namespace NagaLite
         MiniSlider sldBright;
         Label lblBrightVal;
         int selEffect = 0;
-        Button btnC1, btnC2;
+        SwatchBar swatchBar;
         ToggleSwitch lampSw;
         bool lampOff = false;
         bool suppressLampEvent = false;
@@ -1203,6 +1243,7 @@ namespace NagaLite
         Label lblSpeedTxt, lblSpeedVal;
         Label lblColorHint;
         System.Windows.Forms.Timer pollTimer;
+        int lastPollAct = -1, actStable = 0;
         Color customColor = Color.White;
         List<Color> palette = new List<Color>(new Color[] { Color.White, Color.Red });
         System.Windows.Forms.Timer lightDebounce;
@@ -1364,14 +1405,10 @@ namespace NagaLite
             }
             suppressLightApply = true; SetEffect(0); suppressLightApply = false;
 
-            btnC1 = new Button(); btnC1.Location = new Point(38, 261); btnC1.Size = new Size(24, 24);
-            StyleFlat(btnC1); btnC1.Click += delegate { EditColor(0); };
-            btnC1.Paint += PaintSwatch;
-            Controls.Add(btnC1);
-            btnC2 = new Button(); btnC2.Location = new Point(68, 261); btnC2.Size = new Size(24, 24);
-            StyleFlat(btnC2); btnC2.Click += delegate { EditColor(1); };
-            btnC2.Paint += PaintSwatch;
-            Controls.Add(btnC2);
+            swatchBar = new SwatchBar();
+            swatchBar.Location = new Point(38, 261); swatchBar.Size = new Size(60, 24);
+            swatchBar.Pick += delegate(int ic) { EditColor(ic); };
+            Controls.Add(swatchBar);
             lblColorHint = new Label(); lblColorHint.AutoSize = false; lblColorHint.Size = new Size(400, 24);
             lblColorHint.TextAlign = ContentAlignment.MiddleLeft; lblColorHint.Location = new Point(38, 260);
             lblColorHint.ForeColor = C.MUTED; lblColorHint.BackColor = C.BG; lblColorHint.Font = new Font("Microsoft YaHei UI", 9f);
@@ -2085,7 +2122,9 @@ namespace NagaLite
                     catch (Exception) { }
                 });
                 if (act < 0) return;
-                if (act != activeSlot)
+                if (act != lastPollAct) { lastPollAct = act; actStable = 0; }
+                else actStable++;
+                if (act != activeSlot && actStable >= 2)
                 {
                     activeSlot = act; viewSlot = act;
                     lblMapSlot.Text = "槽位 " + act + " / " + presets.Count;
@@ -2316,24 +2355,6 @@ namespace NagaLite
             UpdateColorRow();
         }
 
-        void PaintSwatch(object sender, PaintEventArgs e)
-        {
-            Button b = (Button)sender;
-            Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (SolidBrush bg = new SolidBrush(C.BG)) g.FillRectangle(bg, b.ClientRectangle);
-            float x = 0.5f, y = 0.5f, w = b.Width - 1.5f, h = b.Height - 1.5f, r = 7f, d = r * 2;
-            using (GraphicsPath p = new GraphicsPath())
-            {
-                p.AddArc(x, y, d, d, 180, 90);
-                p.AddArc(x + w - d, y, d, d, 270, 90);
-                p.AddArc(x + w - d, y + h - d, d, d, 0, 90);
-                p.AddArc(x, y + h - d, d, d, 90, 90);
-                p.CloseFigure();
-                using (SolidBrush sb = new SolidBrush(b.BackColor)) g.FillPath(sb, p);
-                using (Pen pen = new Pen(Color.FromArgb(110, 255, 255, 255), 1f)) g.DrawPath(pen, p);
-            }
-        }
 
         static int EffectIdxFromCode(int code)
         {
@@ -2347,28 +2368,23 @@ namespace NagaLite
 
         void UpdateColorRow()
         {
-            if (btnC1 == null || btnC2 == null) return;
+            if (swatchBar == null) return;
             if (sldBright != null) sldBright.Enabled = !lampOff;
             for (int i = 0; i < effBtns.Length; i++) effBtns[i].Enabled = !lampOff;
-            if (btnC1 != null) btnC1.Enabled = !lampOff;
-            if (btnC2 != null) btnC2.Enabled = !lampOff;
             if (sldSpeed != null) sldSpeed.Enabled = !lampOff;
             bool show2 = !lampOff && selEffect == 2;
             bool any = !lampOff && (selEffect == 0 || selEffect == 1 || selEffect == 2);
-            btnC1.Visible = any; btnC2.Visible = show2; lblColorHint.Visible = !any;
+            List<Color> cs = new List<Color>();
+            if (any) cs.Add(palette[0]);
+            if (show2) cs.Add(palette.Count > 1 ? palette[1] : palette[0]);
+            swatchBar.Colors = cs.ToArray();
+            swatchBar.Invalidate();
+            lblColorHint.Visible = !any;
             if (!any) lblColorHint.Text = lampOff ? "关灯（效果码 0，亮度写 0）" : "该灯效由固件自带，不需要配色";
             bool hasSpeed = !lampOff && (selEffect == 1 || selEffect == 2 || selEffect == 4);
             if (lblSpeedTxt != null) { lblSpeedTxt.Visible = hasSpeed; sldSpeed.Visible = hasSpeed; lblSpeedVal.Visible = hasSpeed; }
-            if (any) ShowColorBtn(btnC1, palette[0], 1);
-            if (show2) ShowColorBtn(btnC2, palette.Count > 1 ? palette[1] : palette[0], 2);
         }
 
-        void ShowColorBtn(Button b, Color c, int n)
-        {
-            b.BackColor = c;
-            b.ForeColor = (c.R + c.G + c.B > 380) ? Color.Black : Color.White;
-            b.Text = "";
-        }
 
         void EditColor(int idx)
         {
