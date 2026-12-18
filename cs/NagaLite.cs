@@ -1450,11 +1450,11 @@ namespace NagaLite
             Controls.Add(btnRefresh);
 
             // ---------- 自绘标题栏：最小化/关闭 + 拖动 ----------
-            Label btnAbout = new Label(); btnAbout.Text = "关于"; btnAbout.AutoSize = false; btnAbout.Size = new Size(36, 26);
+            Label btnAbout = new Label(); btnAbout.Text = "关于"; btnAbout.AutoSize = false; btnAbout.Size = new Size(40, 26);
             btnAbout.TextAlign = ContentAlignment.MiddleCenter;
             btnAbout.ForeColor = C.MUTED; btnAbout.BackColor = C.BG; btnAbout.Cursor = Cursors.Hand;
             btnAbout.Font = new Font("Microsoft YaHei UI", 8.5f);
-            btnAbout.Location = new Point(504, 8);
+            btnAbout.Location = new Point(498, 8);
             btnAbout.Click += delegate {
                 string msg = "NagaLite v1.0.0\n\n雷蛇 Naga Pro 板载配置工具（非官方）\n\n作者：Lancc\nGitHub：https://github.com/LanccBy2016/NagaLite\n\n源码以 MIT 协议开源";
                 MessageBox.Show(this, msg, "关于 NagaLite", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -1727,8 +1727,8 @@ namespace NagaLite
                     bool chg; int batt = d.Battery(out chg);
 
                     activeSlot = act;
-                    lblSub.Text = "Razer Naga Pro · " + d.ConnName;
-                    lblBatt.Text = batt + "%" + (chg ? " ⚡" : "");
+                    lblSub.Text = "Razer Naga Pro · " + d.ConnName + " · 电量 " + batt + "%" + (chg ? " ⚡" : "");
+                    lblBatt.Visible = false;
                     curStages = stages ?? new int[0];
                     curStageActive = sa < 1 ? 1 : sa;
                     statVal[0].Text = dpi[0] + " · 第" + sa + "档";
@@ -2306,7 +2306,7 @@ namespace NagaLite
         void SetByCode(int code)
         {
             lampOff = false; selEffect = (code == 0) ? 0 : EffectIdxFromCode(code);
-            
+            SetEffect(selEffect);
         }
 
         void PaintSwatch(object sender, PaintEventArgs e)
