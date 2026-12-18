@@ -1321,6 +1321,7 @@ namespace NagaLite
             presets.Add(new Preset { Name = "蓝", Slot = 4, Effect = "static", Color = new int[] { 0, 0, 255 }, Led = new int[] { 0, 0, 255 }, Brightness = 40 });
             presets.Add(new Preset { Name = "青", Slot = 5, Effect = "static", Color = new int[] { 1, 255, 255 }, Led = new int[] { 0, 255, 255 }, Brightness = 50 });
             presets.Sort(delegate(Preset a, Preset b) { return a.Slot.CompareTo(b.Slot); });
+            LoadNames();
         }
 
 
@@ -1866,8 +1867,33 @@ namespace NagaLite
                     e.Graphics.DrawString("当前", e.Font, tb, e.Bounds.Right - 44, e.Bounds.Top + (e.Bounds.Height - e.Font.GetHeight()) / 2f);
         }
 
+        static string NamesPath() { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "names.ini"); }
+        void LoadNames()
+        {
+            try
+            {
+                string f = NamesPath();
+                if (!File.Exists(f)) return;
+                foreach (string ln in File.ReadAllLines(f))
+                {
+                    int eq = ln.IndexOf('=');
+                    if (eq <= 0) continue;
+                    int slot; string nm = ln.Substring(eq + 1).Trim();
+                    if (!Int32.TryParse(ln.Substring(0, eq).Trim(), out slot) || nm.Length == 0) continue;
+                    for (int k = 0; k < presets.Count; k++) if (presets[k].Slot == slot) presets[k].Name = nm;
+                }
+            }
+            catch (Exception) { }
+        }
         void SavePresets()
         {
+            try
+            {
+                string outText = "";
+                for (int k = 0; k < presets.Count; k++) outText += presets[k].Slot + "=" + presets[k].Name + Environment.NewLine;
+                File.WriteAllText(NamesPath(), outText);
+            }
+            catch (Exception) { }
         }
 
 
