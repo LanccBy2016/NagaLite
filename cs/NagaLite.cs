@@ -368,7 +368,6 @@ namespace NagaLite
             {
                 try { SetZoneEffect2(z, effect, r, g, b, r2, g2, b2, rate); } catch (Exception) { }
             }
-            try { if (effect == "static") SetBacklightStatic(r, g, b); } catch (Exception) { }
             int bright = brightness;
             foreach (int z in new int[] { 5, 4, 1 })
             {
@@ -391,7 +390,6 @@ namespace NagaLite
             {
                 try { SetZoneEffect2(z, effect, r, g, b, r, g, b, 0); } catch (Exception) { }
             }
-            try { if (effect == "static") SetBacklightStatic(r, g, b); } catch (Exception) { }
             int bright = brightness;
             foreach (int z in new int[] { 5, 4, 1 })
             {
