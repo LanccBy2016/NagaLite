@@ -1244,6 +1244,7 @@ namespace NagaLite
         Label lblColorHint;
         System.Windows.Forms.Timer pollTimer;
         int lastPollAct = -1, actStable = 0;
+        DateTime nextBtPoll = DateTime.MinValue;
         Color customColor = Color.White;
         List<Color> palette = new List<Color>(new Color[] { Color.White, Color.Red });
         System.Windows.Forms.Timer lightDebounce;
@@ -2166,7 +2167,15 @@ namespace NagaLite
                     {
                         using (INagaDevice d = OpenDev())
                         {
-                            if (d.ConnName == "蓝牙") { act = activeSlot; dpi = null; return; }
+                            if (d.ConnName == "蓝牙")
+                            {
+                                if (!this.ContainsFocus || DateTime.Now < nextBtPoll) { act = -1; return; }
+                                nextBtPoll = DateTime.Now.AddSeconds(2);
+                                act = d.ActiveProfile();
+                                dpi = d.Dpi();
+                                try { d.DpiStages(out sa); } catch (Exception) { }
+                                return;
+                            }
                             act = d.ActiveProfile();
                             dpi = d.Dpi();
                             d.DpiStages(out sa);
