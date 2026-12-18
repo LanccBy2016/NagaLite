@@ -4,3 +4,4 @@ obj/
 *.pdb
 *.log
 names.ini
+macros.ini
