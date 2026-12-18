@@ -255,7 +255,7 @@ namespace NagaLite
                         Cmd(0x0F, 0x02, 9, new byte[] { hidSlot, 0, 2, 1, 0, 1, (byte)r, (byte)g, (byte)b }, true);
                     return;
                 default:
-                    Cmd(0x03, 0x0D, 6, new byte[] { hidSlot, (byte)zone, 6, (byte)r, (byte)g, (byte)b }, true);
+                    Cmd(0x0F, 0x02, 9, new byte[] { hidSlot, (byte)zone, 1, 0, 0, 1, (byte)r, (byte)g, (byte)b }, true);
                     return;
             }
         }
@@ -1235,7 +1235,6 @@ namespace NagaLite
         Label lblBrightVal;
         int selEffect = 0;
         SwatchBar swatchBar;
-        Dictionary<int, Color[]> slotMem = new Dictionary<int, Color[]>();
         ToggleSwitch lampSw;
         bool lampOff = false;
         bool suppressLampEvent = false;
@@ -2181,10 +2180,6 @@ namespace NagaLite
                     {
                         suppressLightApply = true;
                         SetByCode(efek);
-                        if (efek == 8 || colk.Length < 3)
-                        {
-                            if (slotMem.ContainsKey(p.Slot)) { palette[0] = slotMem[p.Slot][0]; while (palette.Count < 2) palette.Add(palette[0]); palette[1] = slotMem[p.Slot][1]; }
-                        }
                         if (colk.Length >= 3) palette[0] = Color.FromArgb(colk[0], colk[1], colk[2]);
                         if (colk.Length >= 6) { while (palette.Count < 2) palette.Add(palette[0]); palette[1] = Color.FromArgb(colk[3], colk[4], colk[5]); }
                         while (palette.Count < 2) palette.Add(palette[0]);
@@ -2227,7 +2222,6 @@ namespace NagaLite
             int[] first3 = new int[] { palette[0].R, palette[0].G, palette[0].B };
             int bright = sldBright.Value;
             int slot = activeSlot;
-            slotMem[slot] = new Color[] { palette[0], palette.Count > 1 ? palette[1] : palette[0] };
             for (int k = 0; k < presets.Count; k++)
             {
                 if (presets[k].Slot == slot)
