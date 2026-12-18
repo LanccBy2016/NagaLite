@@ -246,13 +246,13 @@ namespace NagaLite
             {
                 case "off": Cmd(0x0F, 0x02, 6, new byte[] { hidSlot, 0, 0, 0, 0, 0 }, true); return;
                 case "spectrum": Cmd(0x0F, 0x02, 6, new byte[] { hidSlot, 0, 3 }, true); return;
-                case "wave": Cmd(0x0F, 0x02, 5, new byte[] { hidSlot, 0, 4, (byte)Math.Max(1, Math.Min(2, rate % 2 + 1)), 0x28 }, true); return;
+                case "wave": Cmd(0x0F, 0x02, 5, new byte[] { hidSlot, 0, 4, 1, (byte)(5 + Math.Max(0, Math.Min(9, rate)) * 5) }, true); return;
                 case "reactive": Cmd(0x0F, 0x02, 9, new byte[] { hidSlot, (byte)zone, 5, 0, (byte)Math.Max(1, Math.Min(4, rate <= 0 ? 1 : rate)), 1, (byte)r, (byte)g, (byte)b }, true); return;
                 case "breath":
                     if (r2 != r || g2 != g || b2 != b)
-                        Cmd(0x0F, 0x02, 12, new byte[] { hidSlot, 0, 2, 2, 0, 2, (byte)r, (byte)g, (byte)b, (byte)r2, (byte)g2, (byte)b2 }, true);
+                        Cmd(0x0F, 0x02, 12, new byte[] { hidSlot, 0, 2, 2, (byte)(5 + Math.Max(0, Math.Min(9, rate)) * 25), 2, (byte)r, (byte)g, (byte)b, (byte)r2, (byte)g2, (byte)b2 }, true);
                     else
-                        Cmd(0x0F, 0x02, 9, new byte[] { hidSlot, 0, 2, 1, 0, 1, (byte)r, (byte)g, (byte)b }, true);
+                        Cmd(0x0F, 0x02, 9, new byte[] { hidSlot, 0, 2, 1, (byte)(5 + Math.Max(0, Math.Min(9, rate)) * 25), 1, (byte)r, (byte)g, (byte)b }, true);
                     return;
                 default:
                     Cmd(0x0F, 0x02, 9, new byte[] { hidSlot, (byte)zone, 1, 0, 0, 1, (byte)r, (byte)g, (byte)b }, true);
@@ -1142,13 +1142,16 @@ namespace NagaLite
                 RectangleF r = new RectangleF(i * 30 + 0.5f, 0.5f, 22f, 22f);
                 using (GraphicsPath p = RRect(r, 7f))
                 {
-                    using (SolidBrush b = new SolidBrush(Colors[i])) g.FillPath(b, p);
-                    using (Pen pen = new Pen(Color.FromArgb(110, 255, 255, 255), 1f)) g.DrawPath(pen, p);
+                    Color col = Colors[i];
+                    if (!Enabled) col = Color.FromArgb(128, (int)((col.R + 70) / 2), (int)((col.G + 70) / 2), (int)((col.B + 70) / 2));
+                    using (SolidBrush b = new SolidBrush(col)) g.FillPath(b, p);
+                    using (Pen pen = new Pen(Enabled ? Color.FromArgb(110, 255, 255, 255) : Color.FromArgb(60, 255, 255, 255), 1f)) g.DrawPath(pen, p);
                 }
             }
         }
         protected override void OnMouseDown(MouseEventArgs e)
         {
+            if (!Enabled) return;
             int idx = e.X < 30 ? 0 : 1;
             if (idx < Colors.Length && Pick != null) Pick(idx);
             base.OnMouseDown(e);
@@ -2422,20 +2425,23 @@ namespace NagaLite
             bool show2 = !lampOff && selEffect == 2;
             bool any = !lampOff && (selEffect == 0 || selEffect == 1 || selEffect == 2);
             List<Color> cs = new List<Color>();
-            if (any) cs.Add(palette[0]);
+            cs.Add(palette[0]);
             if (show2) cs.Add(palette.Count > 1 ? palette[1] : palette[0]);
             swatchBar.Colors = cs.ToArray();
+            swatchBar.Enabled = any;
             swatchBar.Invalidate();
-            bool hasSpeed = (selEffect == 1 || selEffect == 2 || selEffect == 4);
+            bool hasSpeed = (selEffect == 1 || selEffect == 4);
             lblColorHint.Visible = false;
             if (!any) lblColorHint.Text = lampOff ? "关灯（效果码 0，亮度写 0）" : "该灯效由固件自带，不需要配色";
             if (lblSpeedTxt != null)
             {
-                int sy = hasSpeed ? 289 : -200;
                 lblSpeedTxt.Visible = true; sldSpeed.Visible = true; lblSpeedVal.Visible = true;
-                lblSpeedTxt.Location = new Point(24, sy);
-                sldSpeed.Location = new Point(60, sy);
-                lblSpeedVal.Location = new Point(368, sy);
+                lblSpeedTxt.Location = new Point(24, 289);
+                sldSpeed.Location = new Point(60, 289);
+                lblSpeedVal.Location = new Point(368, 289);
+                sldSpeed.Enabled = hasSpeed;
+                lblSpeedTxt.ForeColor = hasSpeed ? C.FG : C.MUTED;
+                lblSpeedVal.ForeColor = hasSpeed ? C.ACCENT : C.MUTED;
             }
         }
 
