@@ -1227,7 +1227,7 @@ namespace NagaLite
             LoadPresets();
             BuildUI();
             pollTimer = new System.Windows.Forms.Timer();
-            pollTimer.Interval = 3000;
+            pollTimer.Interval = 600;
             pollTimer.Tick += delegate { PollDevice(); };
             pollTimer.Start();
         }
