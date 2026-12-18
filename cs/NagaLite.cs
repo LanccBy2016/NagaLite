@@ -2306,7 +2306,14 @@ namespace NagaLite
         void SetByCode(int code)
         {
             lampOff = false; selEffect = (code == 0) ? 0 : EffectIdxFromCode(code);
-            SetEffect(selEffect);
+            for (int i = 0; i < effBtns.Length; i++)
+            {
+                bool on = (i == selEffect);
+                effBtns[i].BackColor = on ? C.HOVER : C.CARD;
+                effBtns[i].ForeColor = on ? C.ACCENT : C.MUTED;
+                effBtns[i].Font = new Font("Microsoft YaHei UI", 9f, on ? FontStyle.Bold : FontStyle.Regular);
+            }
+            UpdateColorRow();
         }
 
         void PaintSwatch(object sender, PaintEventArgs e)
