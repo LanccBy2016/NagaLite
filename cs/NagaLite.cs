@@ -1425,7 +1425,7 @@ namespace NagaLite
             sldSpeed = new MiniSlider();
             sldSpeed.Max = 9; sldSpeed.Value = 0;
             sldSpeed.Location = new Point(60, 315); sldSpeed.Size = new Size(300, 22);
-            sldSpeed.ValueChanged += delegate { if (lblSpeedVal != null) lblSpeedVal.Text = sldSpeed.Value.ToString(); if (!suppressLightApply) RestartLightTimer(); };
+            sldSpeed.ValueChanged += delegate { if (lblSpeedVal != null) lblSpeedVal.Text = (selEffect == 1 || selEffect == 4) ? sldSpeed.Value.ToString() : "-"; if (!suppressLightApply) RestartLightTimer(); };
             Controls.Add(sldSpeed);
             lblSpeedVal = new Label(); lblSpeedVal.Text = "0"; lblSpeedVal.AutoSize = false; lblSpeedVal.Size = new Size(26, 22);
             lblSpeedVal.TextAlign = ContentAlignment.MiddleRight; lblSpeedVal.Location = new Point(368, 315);
@@ -2433,12 +2433,13 @@ namespace NagaLite
             if (show2) cs.Add(palette.Count > 1 ? palette[1] : palette[0]);
             swatchBar.Colors = cs.ToArray();
             swatchBar.Enabled = any;
-            swatchBar.Visible = any;
+            swatchBar.Visible = true;
+            swatchBar.Location = any ? new Point(60, 257) : new Point(-400, -400);
             swatchBar.Invalidate();
             bool hasSpeed = (selEffect == 1 || selEffect == 4);
-            lblColorHint.Location = new Point(60, 257);
+            lblColorHint.Visible = true;
             lblColorHint.Text = "无需配置";
-            lblColorHint.Visible = !any;
+            lblColorHint.Location = any ? new Point(-400, -400) : new Point(60, 257);
             if (!any) lblColorHint.Text = lampOff ? "关灯（效果码 0，亮度写 0）" : "该灯效由固件自带，不需要配色";
             if (lblSpeedTxt != null)
             {
@@ -2448,7 +2449,7 @@ namespace NagaLite
                 lblSpeedVal.Location = new Point(368, 315);
                 sldSpeed.Visible = true;
                 sldSpeed.Enabled = hasSpeed;
-                if (!hasSpeed) { lblSpeedVal.Text = "-"; }
+                lblSpeedVal.Text = hasSpeed ? sldSpeed.Value.ToString() : "-";
                 lblSpeedTxt.ForeColor = hasSpeed ? C.FG : C.MUTED;
                 lblSpeedVal.ForeColor = hasSpeed ? C.ACCENT : C.MUTED;
             }
