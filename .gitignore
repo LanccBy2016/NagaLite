@@ -3,5 +3,6 @@ obj/
 *.exe
 *.pdb
 *.log
-names.ini
-macros.ini
+*.bak
+.vs/
+*.user
